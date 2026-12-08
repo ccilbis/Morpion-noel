@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le morpion de Noël</title>
+<style>
+:root{--navy:#12345a;--red:#b83225;--green:#16866e;--gold:#f4c96b;--cream:#fff8e9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;background:radial-gradient(circle at 15% 15%,#285d91 0 2px,transparent 3px),radial-gradient(circle at 80% 30%,#d9efff 0 2px,transparent 3px),linear-gradient(160deg,#09264a,#174d78 55%,#0b2d50);background-size:95px 95px,130px 130px,auto;display:flex;align-items:center;justify-content:center;padding:22px}
+.game{width:min(100%,560px);text-align:center}
+h1{font-size:clamp(2rem,7vw,3rem);margin:.1em 0;color:#ffdc7e;text-shadow:0 3px 0 #873b20}
+.subtitle{margin:0 0 20px;color:#e5f3ff}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.score{border:3px solid rgba(255,255,255,.55);border-radius:18px;padding:12px;background:#176ac0;box-shadow:0 5px 0 #0b3157}
+.score.snow{background:#16866e;box-shadow:0 5px 0 #07513f}
+.score strong{display:block;font-size:2rem}
+.score span{font-weight:700}
+.status{background:#8e2c20;border:2px solid #ffd78b;border-radius:14px;padding:12px;font-weight:800;font-size:1.15rem;margin:20px 0 14px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#8b451f;padding:12px;border:5px solid #e8b65c;border-radius:22px;box-shadow:0 8px 0 #542b18}
+.cell{aspect-ratio:1;border:3px solid #e4b85e;border-radius:14px;background:var(--cream);color:#163c5b;font-size:clamp(2.5rem,13vw,4.7rem);font-weight:800;display:grid;place-items:center;cursor:pointer;transition:transform .12s,background .12s}
+.cell:hover:enabled{transform:scale(1.03);background:#fff}
+.cell:disabled{cursor:default;opacity:1}
+.cell.win{background:#ffe5a1;box-shadow:inset 0 0 0 4px #e6a52f}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+button.action{border:0;border-radius:999px;padding:13px 20px;font-size:1rem;font-weight:800;cursor:pointer;background:#f4c96b;color:#542b18;box-shadow:0 4px 0 #a66a27}
+button.action.secondary{background:#fff;color:#12345a;box-shadow:0 4px 0 #a9c5d9}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.hint{font-size:.9rem;color:#d9ecfb}
+@media(min-width:650px){body{padding:36px}.board{gap:13px;padding:15px}.cell{border-radius:18px}}
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>🎄 Morpion de Noël 🎄</h1>
+  <p class="subtitle">Le défi des lutins : qui alignera trois symboles ?</p>
+  <section class="scores" aria-label="Scores">
+    <div class="score"><strong id="scoreSanta">0</strong><span>🎅 Père Noël</span></div>
+    <div class="score snow"><strong id="scoreSnow">0</strong><span>⛄ Bonhomme de neige</span></div>
+  </section>
+  <div class="status" id="status" aria-live="polite">Au tour de 🎅 Père Noël</div>
+  <section class="board" id="board" aria-label="Plateau de morpion">
+    <button class="cell" aria-label="Case 1"></button><button class="cell" aria-label="Case 2"></button><button class="cell" aria-label="Case 3"></button>
+    <button class="cell" aria-label="Case 4"></button><button class="cell" aria-label="Case 5"></button><button class="cell" aria-label="Case 6"></button>
+    <button class="cell" aria-label="Case 7"></button><button class="cell" aria-label="Case 8"></button><button class="cell" aria-label="Case 9"></button>
+  </section>
+  <div class="actions">
+    <button class="action" id="restart">🎁 Nouvelle partie</button>
+    <button class="action secondary" id="reset">Remettre les scores à zéro</button>
+  </div>
+  <p class="hint">Deux joueurs sur le même écran · Joyeux Noël ! ❄️</p>
+</main>
+<script>
+(() => {
+  const cells=[...document.querySelectorAll('.cell')];
+  const status=document.getElementById('status');
+  const scoreSanta=document.getElementById('scoreSanta');
+  const scoreSnow=document.getElementById('scoreSnow');
+  const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let board=Array(9).fill(''),turn='🎅',scores={santa:0,snow:0},finished=false;
+  const playerName=p=>p==='🎅'?'Père Noël':'Bonhomme de neige';
+  function play(i){
+    if(finished||board[i])return;
+    board[i]=turn;cells[i].textContent=turn;cells[i].disabled=true;
+    const line=wins.find(row=>row.every(n=>board[n]===turn));
+    if(line){
+      finished=true;line.forEach(n=>cells[n].classList.add('win'));
+      if(turn==='🎅'){scores.santa++;scoreSanta.textContent=scores.santa}
+      else{scores.snow++;scoreSnow.textContent=scores.snow}
+      status.textContent=`🏆 ${turn} ${playerName(turn)} a gagné !`;
+      cells.forEach(c=>c.disabled=true);
+    }else if(board.every(Boolean)){
+      finished=true;status.textContent='🤝 Match nul ! Bien joué à tous les deux !';
+    }else{
+      turn=turn==='🎅'?'⛄':'🎅';
+      status.textContent=`Au tour de ${turn} ${playerName(turn)}`;
+    }
+  }
+  function newGame(){
+    board=Array(9).fill('');turn='🎅';finished=false;
+    cells.forEach((c,i)=>{c.textContent='';c.disabled=false;c.classList.remove('win');c.setAttribute('aria-label',`Case ${i+1}`)});
+    status.textContent='Au tour de 🎅 Père Noël';
+  }
+  cells.forEach((cell,i)=>cell.addEventListener('click',()=>play(i)));
+  document.getElementById('restart').addEventListener('click',newGame);
+  document.getElementById('reset').addEventListener('click',()=>{scores={santa:0,snow:0};scoreSanta.textContent='0';scoreSnow.textContent='0';newGame()});
+})();
+</script>
+</body>
+</html>
